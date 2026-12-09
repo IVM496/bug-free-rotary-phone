@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Подбор нишевых профессий (Прототип)</title>
+  <style>
+    body { font-family: sans-serif; max-width: 750px; margin: 20px auto; padding: 0 15px; line-height: 1.5; }
+    fieldset { margin-bottom: 15px; border: 1px solid #ccc; padding: 10px 15px; }
+    legend { font-weight: bold; }
+    label { display: inline-block; margin-right: 12px; margin-bottom: 6px; cursor: pointer; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; background: #222; color: #fff; border: none; }
+    .card { border: 1px solid #999; padding: 15px; margin-top: 15px; background: #f9f9f9; }
+    .badge { display: inline-block; background: #e0e0e0; padding: 2px 8px; font-size: 12px; margin-right: 5px; }
+  </style>
+</head>
+<body>
+
+  <h1>Подбор нишевых профессий</h1>
+  <p>Выбери свои параметры, чтобы увидеть подходящие редкие направления.</p>
+
+  <form id="quizForm">
+    <!-- 1. ЕГЭ -->
+    <fieldset>
+      <legend>1. Какие предметы ЕГЭ сдаёшь?</legend>
+      <label><input type="checkbox" name="ege" value="Русский" checked> Русский язык</label>
+      <label><input type="checkbox" name="ege" value="Литература"> Литература</label>
+      <label><input type="checkbox" name="ege" value="Обществознание"> Обществознание</label>
+      <label><input type="checkbox" name="ege" value="История"> История</label>
+      <label><input type="checkbox" name="ege" value="Английский"> Английский язык</label>
+      <label><input type="checkbox" name="ege" value="Математика"> Проф. математика</label>
+      <label><input type="checkbox" name="ege" value="Информатика"> Информатика</label>
+      <label><input type="checkbox" name="ege" value="Биология"> Биология</label>
+    </fieldset>
+
+    <!-- 2. Город -->
+    <fieldset>
+      <legend>2. Твой город</legend>
+      <select id="citySelect">
+        <option value="Москва">Москва</option>
+        <option value="Санкт-Петербург">Санкт-Петербург</option>
+        <option value="Казань">Казань</option>
+        <option value="Екатеринбург">Екатеринбург</option>
+        <option value="Другой">Другой город</option>
+      </select>
+    </fieldset>
+
+    <!-- 3. Увлечения -->
+    <fieldset>
+      <legend>3. Что тебе интересно?</legend>
+      <label><input type="checkbox" name="interest" value="тексты"> Тексты и сторителлинг</label>
+      <label><input type="checkbox" name="interest" value="игры"> Видеоигры и геймдев</label>
+      <label><input type="checkbox" name="interest" value="аналитика"> Цифры, данные и расследования</label>
+      <label><input type="checkbox" name="interest" value="медиа"> Подкасты, видео и соцсети</label>
+      <label><input type="checkbox" name="interest" value="технологии"> IT и нейросети</label>
+      <label><input type="checkbox" name="interest" value="психология"> Психология и люди</label>
+      <label><input type="checkbox" name="interest" value="экология"> Экология и урбанистика</label>
+    </fieldset>
+
+    <button type="submit">Подобрать профессии</button>
+  </form>
+
+  <hr>
+  <div id="results"></div>
+
+  <script>
+    // БАЗА НИШЕВЫХ ПРОФЕССИЙ (сюда заказчица сможет накидать свои 25-30 вариантов)
+    const professions = [
+      {
+        title: "Дата-журналист",
+        desc: "Ищет закономерности в больших массивах открытых данных и превращает скучные таблицы в громкие расследования и инфографику.",
+        ege: ["Русский", "Обществознание", "Математика", "Информатика"],
+        interests: ["тексты", "аналитика", "медиа", "технологии"],
+        cities: ["Москва", "Санкт-Петербург"],
+        remote: true,
+        salary: "120 000 – 220 000 ₽"
+      },
+      {
+        title: "Нарративный дизайнер",
+        desc: "Продумывает лор видеоигр, пишет диалоги, связывает сюжет с геймплеем и эмоциями игрока.",
+        ege: ["Русский", "Литература", "Английский", "История"],
+        interests: ["тексты", "игры", "психология"],
+        cities: ["Москва", "Санкт-Петербург", "Казань"],
+        remote: true,
+        salary: "110 000 – 250 000 ₽"
+      },
+      {
+        title: "Продюсер подкастов и аудиосериалов",
+        desc: "Придумывает концепции аудиошоу, ищет героев, работает со звуком и продвигает проект на стримингах.",
+        ege: ["Русский", "Литература", "Обществознание"],
+        interests: ["медиа", "тексты", "психология"],
+        cities: ["Москва", "Санкт-Петербург"],
+        remote: true,
+        salary: "90 000 – 180 000 ₽"
+      },
+      {
+        title: "AI-тренер (специалист по обучению нейросетей)",
+        desc: "Пишет эталонные тексты, проверяет ответы языковых моделей, учит ИИ логике, стилю и фактчекингу.",
+        ege: ["Русский", "Английский", "Информатика", "Математика"],
+        interests: ["тексты", "технологии", "аналитика"],
+        cities: ["Москва", "Санкт-Петербург", "Екатеринбург"],
+        remote: true,
+        salary: "100 000 – 200 000 ₽"
+      },
+      {
+        title: "ESG-журналист / Эко-коммуникатор",
+        desc: "Освещает темы устойчивого развития, климата и корпоративной ответственности для крупных брендов и медиа.",
+        ege: ["Русский", "Биология", "Обществознание", "Английский"],
+        interests: ["экология", "тексты", "медиа"],
+        cities: ["Москва", "Санкт-Петербург", "Казань"],
+        remote: false,
+        salary: "95 000 – 170 000 ₽"
+      },
+      {
+        title: "UX-писатель (проектировщик интерфейсов)",
+        desc: "Пишет понятные тексты для кнопок, экранов приложений и голосовых помощников, чтобы пользователь не запутался.",
+        ege: ["Русский", "Литература", "Обществознание", "Английский"],
+        interests: ["тексты", "технологии", "психология"],
+        cities: ["Москва", "Санкт-Петербург", "Екатеринбург"],
+        remote: true,
+        salary: "130 000 – 240 000 ₽"
+      }
+    ];
+
+    // ЛОГИКА ПОДБОРА
+    document.getElementById("quizForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const selectedEge = Array.from(document.querySelectorAll('input[name="ege"]:checked')).map(el => el.value);
+      const selectedCity = document.getElementById("citySelect").value;
+      const selectedInterests = Array.from(document.querySelectorAll('input[name="interest"]:checked')).map(el => el.value);
+
+      const resultsDiv = document.getElementById("results");
+
+      if (selectedEge.length === 0 || selectedInterests.length === 0) {
+        resultsDiv.innerHTML = "<p><b>Ошибка:</b> выбери хотя бы один предмет ЕГЭ и одно увлечение.</p>";
+        return;
+      }
+
+      // Считаем баллы для каждой профессии
+      const scored = professions.map(prof => {
+        // Совпадения по ЕГЭ
+        const egeMatches = prof.ege.filter(subj => selectedEge.includes(subj));
+        // Совпадения по интересам
+        const interestMatches = prof.interests.filter(tag => selectedInterests.includes(tag));
+        // Проверка города
+        const cityAvailable = prof.cities.includes(selectedCity) || prof.remote;
+
+        // Простая формула рейтинга
+        let score = (egeMatches.length * 2) + (interestMatches.length * 3);
+        if (!cityAvailable) score -= 5; // Штраф, если нельзя работать в этом городе и нет удаленки
+
+        return {
+          ...prof,
+          score,
+          egeMatches,
+          interestMatches,
+          cityAvailable
+        };
+      });
+
+      // Фильтруем те, где есть хоть 1 совпадение по ЕГЭ и интересам, и сортируем по убыванию баллов
+      const bestMatches = scored
+        .filter(item => item.egeMatches.length > 0 && item.interestMatches.length > 0)
+        .sort((a, b) => b.score - a.score);
+
+      if (bestMatches.length === 0) {
+        resultsDiv.innerHTML = "<p>Точных совпадений не нашлось. Попробуй отметить больше предметов или интересов.</p>";
+        return;
+      }
+
+      // Выводим карточки
+      resultsDiv.innerHTML = `<h2>Найдено вариантов: ${bestMatches.length}</h2>` + bestMatches.map(prof => `
+        <div class="card">
+          <h3>${prof.title}</h3>
+          <p>${prof.desc}</p>
+          <p>
+            <span class="badge">Совпало ЕГЭ: ${prof.egeMatches.join(", ")}</span>
+            <span class="badge">Интересы: ${prof.interestMatches.join(", ")}</span>
+            <span class="badge">${prof.remote ? "Можно удалённо из г. " + selectedCity : "Офис: " + prof.cities.join(", ")}</span>
+          </p>
+          <p><b>Вилка зарплат:</b> ${prof.salary}</p>
+        </div>
+      `).join("");
+    });
+  </script>
+
+</body>
+</html>
