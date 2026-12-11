@@ -1,13 +1,10 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta charset="UTF-8">
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Подбор нишевых профессий (Прототип)</title>
-  <style>
-    <link rel="stylesheet" href="style.css">
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -52,14 +49,19 @@
       <label><input type="checkbox" name="interest" value="экология"> Экология и урбанистика</label>
     </fieldset>
 
-    <button type="submit">Подобрать профессии</button>
+    <!-- Ряд кнопок -->
+    <div class="btn-group">
+      <button type="submit">Подобрать профессии</button>
+      <button type="button" id="resetBtn" class="secondary">Сбросить всё</button>
+      <button type="button" id="showAllBtn" class="secondary">Показать все профессии из базы</button>
+    </div>
   </form>
 
   <hr>
   <div id="results"></div>
 
   <script>
-    // БАЗА НИШЕВЫХ ПРОФЕССИЙ (сюда заказчица сможет накидать свои 25-30 вариантов)
+    // БАЗА НИШЕВЫХ ПРОФЕССИЙ
     const professions = [
       {
         title: "Дата-журналист",
@@ -117,7 +119,9 @@
       }
     ];
 
-    // ЛОГИКА ПОДБОРА
+    const resultsDiv = document.getElementById("results");
+
+    // 1. ПОДБОР ПРОФЕССИЙ
     document.getElementById("quizForm").addEventListener("submit", function(e) {
       e.preventDefault();
 
@@ -125,36 +129,22 @@
       const selectedCity = document.getElementById("citySelect").value;
       const selectedInterests = Array.from(document.querySelectorAll('input[name="interest"]:checked')).map(el => el.value);
 
-      const resultsDiv = document.getElementById("results");
-
       if (selectedEge.length === 0 || selectedInterests.length === 0) {
         resultsDiv.innerHTML = "<p><b>Ошибка:</b> выбери хотя бы один предмет ЕГЭ и одно увлечение.</p>";
         return;
       }
 
-      // Считаем баллы для каждой профессии
       const scored = professions.map(prof => {
-        // Совпадения по ЕГЭ
         const egeMatches = prof.ege.filter(subj => selectedEge.includes(subj));
-        // Совпадения по интересам
         const interestMatches = prof.interests.filter(tag => selectedInterests.includes(tag));
-        // Проверка города
         const cityAvailable = prof.cities.includes(selectedCity) || prof.remote;
 
-        // Простая формула рейтинга
         let score = (egeMatches.length * 2) + (interestMatches.length * 3);
-        if (!cityAvailable) score -= 5; // Штраф, если нельзя работать в этом городе и нет удаленки
+        if (!cityAvailable) score -= 5;
 
-        return {
-          ...prof,
-          score,
-          egeMatches,
-          interestMatches,
-          cityAvailable
-        };
+        return { ...prof, score, egeMatches, interestMatches };
       });
 
-      // Фильтруем те, где есть хоть 1 совпадение по ЕГЭ и интересам, и сортируем по убыванию баллов
       const bestMatches = scored
         .filter(item => item.egeMatches.length > 0 && item.interestMatches.length > 0)
         .sort((a, b) => b.score - a.score);
@@ -164,7 +154,6 @@
         return;
       }
 
-      // Выводим карточки
       resultsDiv.innerHTML = `<h2>Найдено вариантов: ${bestMatches.length}</h2>` + bestMatches.map(prof => `
         <div class="card">
           <h3>${prof.title}</h3>
@@ -173,6 +162,29 @@
             <span class="badge">Совпало ЕГЭ: ${prof.egeMatches.join(", ")}</span>
             <span class="badge">Интересы: ${prof.interestMatches.join(", ")}</span>
             <span class="badge">${prof.remote ? "Можно удалённо из г. " + selectedCity : "Офис: " + prof.cities.join(", ")}</span>
+          </p>
+          <p><b>Вилка зарплат:</b> ${prof.salary}</p>
+        </div>
+      `).join("");
+    });
+
+    // 2. КНОПКА «СБРОСИТЬ ВСЁ»
+    document.getElementById("resetBtn").addEventListener("click", function() {
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+      document.getElementById("citySelect").selectedIndex = 0;
+      resultsDiv.innerHTML = "";
+    });
+
+    // 3. КНОПКА «ПОКАЗАТЬ ВСЕ ПРОФЕССИИ ИЗ БАЗЫ»
+    document.getElementById("showAllBtn").addEventListener("click", function() {
+      resultsDiv.innerHTML = `<h2>Все профессии в базе (${professions.length})</h2>` + professions.map(prof => `
+        <div class="card">
+          <h3>${prof.title}</h3>
+          <p>${prof.desc}</p>
+          <p>
+            <span class="badge">Нужные ЕГЭ: ${prof.ege.join(", ")}</span>
+            <span class="badge">Теги: ${prof.interests.join(", ")}</span>
+            <span class="badge">${prof.remote ? "Удалёнка или офис (" + prof.cities.join(", ") + ")" : "Только офис: " + prof.cities.join(", ")}</span>
           </p>
           <p><b>Вилка зарплат:</b> ${prof.salary}</p>
         </div>
